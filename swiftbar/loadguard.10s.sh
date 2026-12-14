@@ -70,7 +70,11 @@ case $state in
   *)      [[ -x $CLI ]] && print "Guard: not running | color=$RED" ;;
 esac
 if [[ -x $CLI && $guard != true ]]; then
-  print "Start the guard | bash=/bin/launchctl param1=kickstart param2=gui/$(id -u)/local.load-guard terminal=false refresh=true"
+  if [[ ${0:A} == */Cellar/* ]]; then   # installed with Homebrew
+    print "Start the guard | bash=$(command -v brew) param1=services param2=start param3=load-ops terminal=false refresh=true"
+  else
+    print "Start the guard | bash=/bin/launchctl param1=kickstart param2=gui/$(id -u)/local.load-guard terminal=false refresh=true"
+  fi
 fi
 
 print -- "---"

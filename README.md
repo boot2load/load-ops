@@ -28,10 +28,18 @@ The guard can't throttle a job it doesn't control, such as a CI job. Cap those a
 
 ## Install
 
+With [Homebrew](https://brew.sh):
+
+    brew install boot2load/tap/load-ops
+    brew services start load-ops                 # the guard, as a login service
+    defaults write com.ameba.SwiftBar PluginDirectory "$(brew --prefix load-ops)/libexec/swiftbar"
+
+Or from a clone:
+
     git clone https://github.com/boot2load/load-ops.git ~/load-ops
     ~/load-ops/install.sh
 
-`install.sh` is safe to run again after any change. `./uninstall.sh` removes the launchd agent. To have the command on your PATH:
+With a clone, `install.sh` is safe to run again after any change and `./uninstall.sh` removes the launchd agent. To have the command on your PATH:
 
     ln -s ~/load-ops/bin/load-ops /usr/local/bin/load-ops
 
