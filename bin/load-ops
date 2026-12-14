@@ -75,7 +75,7 @@ cmd_set() {
   key=$(resolve_key $1) || exit 1
   [[ $value != *$'\n'* ]] || loadops_die "value must be one line"
   loadops_load_config 2>/dev/null
-  typeset -g $key=$value
+  typeset -g "$key=$value"
   # Keep the matching lower limit 10 points under a new upper limit when it would no longer fit.
   if [[ $key == GUARD_PAUSE_AT && $value == <-> ]] && (( GUARD_CLEAR_BELOW >= value )); then
     GUARD_CLEAR_BELOW=$(( value - 10 )); also+=GUARD_CLEAR_BELOW

@@ -24,7 +24,7 @@ GREEN='#30d158' AMBER='#ffd60a' RED='#ff453a' GREY='#8a8a8a'
 
 # Machine specs, cached (same format as load-ops: id, model, chip, cores, RAM GB, macOS).
 specs_file=$STATE/specs
-if [[ ! -s $specs_file || $(head -1 "$specs_file") != $(sysctl -n hw.model) ]]; then
+if [[ ! -s $specs_file || $(head -1 "$specs_file") != $(sysctl -n hw.model) || $(tail -1 "$specs_file") != "macOS $(sw_vers -productVersion)" ]]; then
   mkdir -p "$STATE"
   n=$(sysctl -n hw.ncpu) p=$(sysctl -n hw.perflevel0.physicalcpu 2>/dev/null) e=$(sysctl -n hw.perflevel1.physicalcpu 2>/dev/null)
   cores="$n cores"; [[ -n $p && -n $e ]] && cores="$n cores ($p performance, $e efficiency)"
@@ -48,6 +48,11 @@ else
   mem=$(( 100 - $(memory_pressure | awk '/free percentage/ { gsub("%", "", $5); print $5 }') ))
   cpu=$(top -l 2 -s 1 -n 0 | awk '/CPU usage/ { v = $7 } END { gsub("%", "", v); printf "%d", 100 - v }')
   state=''
+  # Guard installed but stopped: show the saved limits, not the defaults.
+  cfg=${LOADOPS_CONFIG:-$HOME/.config/load-ops/config.sh}
+  if [[ -x $CLI && -f $cfg ]]; then
+    read -r PAUSE_AT FREEZE_AT <<< "$( (source "$cfg" >/dev/null 2>&1; print ${GUARD_PAUSE_AT:-$PAUSE_AT} ${GUARD_FREEZE_AT:-$FREEZE_AT}) )"
+  fi
 fi
 swap=$(sysctl -n vm.swapusage | awk '{ print $6 }')
 

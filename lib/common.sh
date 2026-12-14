@@ -51,7 +51,7 @@ loadops_load_config() {
 # Machine specs, cached in $LOADOPS_STATE/specs (6 lines: id, model, chip, cores, RAM GB, macOS).
 loadops_specs() {
   local f=$LOADOPS_STATE/specs id=$(sysctl -n hw.model)
-  if [[ ! -s $f || $(head -1 "$f") != $id ]]; then
+  if [[ ! -s $f || $(head -1 "$f") != $id || $(tail -1 "$f") != "macOS $(sw_vers -productVersion)" ]]; then
     mkdir -p "$LOADOPS_STATE"
     local name=$(system_profiler SPHardwareDataType 2>/dev/null | awk -F': ' '/Model Name/ { print $2; exit }')
     local n=$(sysctl -n hw.ncpu) p=$(sysctl -n hw.perflevel0.physicalcpu 2>/dev/null) e=$(sysctl -n hw.perflevel1.physicalcpu 2>/dev/null)
