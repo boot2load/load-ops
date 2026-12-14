@@ -21,6 +21,11 @@ keys=(
   'GUARD_PAUSE_DIR:directory of a cooperating rate limiter'
 )
 
+# --notify comes before the command; complete as if it were not there.
+if [[ $words[2] == --notify ]]; then
+  words=($words[1] $words[3,-1]); (( CURRENT-- ))
+fi
+
 case $CURRENT in
   2) _describe -t commands 'load-ops command' commands ;;
   3) [[ $words[2] == (set|unset) ]] && _describe -t keys 'setting' keys ;;

@@ -65,9 +65,9 @@ loadops_specs() {
 # Local time for display, e.g. "Dec 13 4:51 PM".
 loadops_time() { date -r "$1" '+%b %-d %-I:%M %p'; }
 
-# Reports an error on stderr, and as a notification when not run from a terminal (e.g. from the menu bar).
+# Reports an error on stderr, and also as a notification when LOADOPS_NOTIFY=1 (load-ops --notify, used by the menu bar).
 loadops_die() {
   print -u2 -- "load-ops: $*"
-  [[ -t 2 ]] || osascript -e 'on run argv' -e 'display notification (item 1 of argv) with title "load-ops"' -e 'end run' "$*" >/dev/null 2>&1
+  [[ $LOADOPS_NOTIFY == 1 ]] && osascript -e 'on run argv' -e 'display notification (item 1 of argv) with title "load-ops"' -e 'end run' "$*" >/dev/null 2>&1
   exit 1
 }

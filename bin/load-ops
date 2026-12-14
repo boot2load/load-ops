@@ -5,7 +5,7 @@ source "${0:A:h:h}/lib/common.sh"
 
 usage() {
   cat <<EOF
-Usage: load-ops <command>
+Usage: load-ops [--notify] <command>
 
   status            current CPU, RAM and guard state
   specs             this Mac's model, chip, cores and RAM
@@ -15,6 +15,7 @@ Usage: load-ops <command>
   reset             go back to the built-in defaults for all limits
   edit              open the config file ($LOADOPS_CONFIG)
 
+--notify also shows errors as a macOS notification (used by the menu bar).
 Changes apply to the running guard within one sample.
 EOF
 }
@@ -110,6 +111,8 @@ cmd_edit() {
   fi
   open -t "$LOADOPS_CONFIG"
 }
+
+[[ $1 == --notify ]] && { LOADOPS_NOTIFY=1; shift }
 
 case $1 in
   status|specs|config|set|unset|reset|edit) cmd=$1; shift; cmd_$cmd "$@" ;;

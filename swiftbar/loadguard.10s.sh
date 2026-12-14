@@ -97,15 +97,15 @@ if [[ -x $CLI ]]; then
   print "Settings"
   print -- "--Pause at (CPU or RAM)"
   for v in 50 60 65 70 75 80 85; do
-    print -- "----${v}%  ($(gb $v) GB) | bash=$CLI param1=set param2=pause param3=$v terminal=false refresh=true checked=$([[ $v == $PAUSE_AT ]] && print true || print false)"
+    print -- "----${v}%  ($(gb $v) GB) | bash=$CLI param1=--notify param2=set param3=pause param4=$v terminal=false refresh=true checked=$([[ $v == $PAUSE_AT ]] && print true || print false)"
   done
   print -- "--Freeze at (RAM)"
   for v in 80 85 90 95; do
-    print -- "----${v}%  ($(gb $v) GB) | bash=$CLI param1=set param2=freeze param3=$v terminal=false refresh=true checked=$([[ $v == $FREEZE_AT ]] && print true || print false)"
+    print -- "----${v}%  ($(gb $v) GB) | bash=$CLI param1=--notify param2=set param3=freeze param4=$v terminal=false refresh=true checked=$([[ $v == $FREEZE_AT ]] && print true || print false)"
   done
   print -- "-----"
-  print -- "--Edit config file… | bash=$CLI param1=edit terminal=false"
-  print -- "--Restore defaults | bash=$CLI param1=reset terminal=false refresh=true"
+  print -- "--Edit config file… | bash=$CLI param1=--notify param2=edit terminal=false"
+  print -- "--Restore defaults | bash=$CLI param1=--notify param2=reset terminal=false refresh=true"
 else
   print "Change in xbar's plugin settings, or edit the defaults at the top of this plugin | size=11 color=$GREY"
 fi
