@@ -43,6 +43,10 @@ With a clone, `install.sh` is safe to run again after any change and `./uninstal
 
     ln -s ~/load-ops/bin/load-ops /usr/local/bin/load-ops
 
+Tab completion for zsh comes with the Homebrew install. From a clone, add this to `~/.zshrc` before `compinit`:
+
+    fpath+=(~/load-ops/completions)
+
 ## Changing the limits
 
 Use whichever is handiest. They all end up in `~/.config/load-ops/config.sh`, and the running guard picks up changes within one sample.

@@ -1,0 +1,35 @@
+#compdef load-ops
+# zsh completion for load-ops.
+
+local -a commands keys
+commands=(
+  'status:current CPU, RAM and guard state'
+  "specs:this Mac's model, chip, cores and RAM"
+  'config:settings in effect, and where they come from'
+  'set:change a setting'
+  'unset:go back to the built-in default'
+  'reset:go back to the built-in defaults for all limits'
+  'edit:open the config file'
+)
+keys=(
+  'pause:pause cooperating jobs at or above this CPU or RAM %'
+  'clear:clear the pause below this CPU and RAM %'
+  'freeze:freeze matching processes at or above this RAM %'
+  'resume:resume frozen processes below this RAM %'
+  'interval:seconds between samples'
+  'GUARD_FREEZE_PATTERN:pkill -f pattern of processes that may be frozen'
+  'GUARD_PAUSE_DIR:directory of a cooperating rate limiter'
+)
+
+case $CURRENT in
+  2) _describe -t commands 'load-ops command' commands ;;
+  3) [[ $words[2] == (set|unset) ]] && _describe -t keys 'setting' keys ;;
+  4)
+    [[ $words[2] == set ]] || return
+    case $words[3] in
+      pause|clear|freeze|resume) _values 'percent' 50 60 65 70 75 80 85 90 95 ;;
+      interval)                  _values 'seconds' 4 8 15 30 60 ;;
+      GUARD_PAUSE_DIR)           _files -/ ;;
+    esac
+    ;;
+esac
