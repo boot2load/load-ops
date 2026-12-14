@@ -1,0 +1,118 @@
+#!/bin/zsh
+# load-ops: inspect this Mac and adjust the load guard.
+
+source "${0:A:h:h}/lib/common.sh"
+
+usage() {
+  cat <<EOF
+Usage: load-ops <command>
+
+  status            current CPU, RAM and guard state
+  specs             this Mac's model, chip, cores and RAM
+  config            settings in effect, and where they come from
+  set KEY VALUE     change a setting (KEY may be short: pause, clear, freeze, resume, interval)
+  unset KEY         go back to the built-in default
+  reset             go back to the built-in defaults for all limits
+  edit              open the config file ($LOADOPS_CONFIG)
+
+Changes apply to the running guard within one sample.
+EOF
+}
+
+resolve_key() {
+  case ${1:l} in
+    pause)    print GUARD_PAUSE_AT ;;
+    clear)    print GUARD_CLEAR_BELOW ;;
+    freeze)   print GUARD_FREEZE_AT ;;
+    resume)   print GUARD_RESUME_BELOW ;;
+    interval) print GUARD_INTERVAL ;;
+    *)        (( ${+LOADOPS_KEYS[${1:u}]} )) && print ${1:u} || loadops_die "unknown setting '$1' (see: load-ops config)" ;;
+  esac
+}
+
+# Replaces or appends KEY=VALUE in the config file (or removes KEY when VALUE is unset).
+write_key() {
+  local key=$1 line i found=0 lines=()
+  mkdir -p "${LOADOPS_CONFIG:h}"
+  [[ -f $LOADOPS_CONFIG ]] && lines=("${(@f)$(<$LOADOPS_CONFIG)}")
+  (( $#lines )) || lines=("# load-ops settings for this Mac. See config.example.sh for every setting.")
+  (( $# > 1 )) && line="$key=${(qq)2}"
+  for (( i = $#lines; i >= 1; i-- )); do
+    [[ $lines[i] == $key=* ]] || continue
+    if (( found == 0 )) && [[ -n $line ]]; then lines[i]=$line; found=1; else lines[i]=(); fi
+  done
+  (( found == 0 )) && [[ -n $line ]] && lines+=("$line")
+  print -rl -- $lines > "$LOADOPS_CONFIG.tmp.$$" && mv -f "$LOADOPS_CONFIG.tmp.$$" "$LOADOPS_CONFIG"
+}
+
+cmd_status() {
+  local s=$(<$LOADOPS_STATE/status 2>/dev/null) pid=$(<$LOADOPS_STATE/pid 2>/dev/null)
+  if [[ -z $s ]] || ! kill -0 "${pid:-0}" 2>/dev/null; then print "guard: not running"; return 1; fi
+  local -A v=(${(s: :)${s//=/ }})
+  print "guard: ${v[state]} · CPU ${v[cpu]}% · RAM ${v[mem]}% · sampled $(( $(date +%s) - v[ts] ))s ago"
+  print "limits: pause ${v[pause]}% · clear ${v[clear]}% · freeze ${v[freeze]}% · resume ${v[resume]}%"
+}
+
+cmd_specs() {
+  local s=("${(@f)$(loadops_specs)}")
+  print "$s[2] ($s[1]) · $s[3] · $s[4] · $s[5] GB RAM · $s[6]"
+}
+
+cmd_config() {
+  local k src
+  loadops_defaults; typeset -A def; for k in ${(k)LOADOPS_KEYS}; do def[$k]=${(P)k}; done
+  loadops_load_config || print "(these values are invalid; the guard keeps its last good settings)"
+  print "config file: $LOADOPS_CONFIG$([[ -f $LOADOPS_CONFIG ]] || print ' (none yet: all defaults)')"
+  for k in GUARD_PAUSE_AT GUARD_CLEAR_BELOW GUARD_FREEZE_AT GUARD_RESUME_BELOW GUARD_INTERVAL GUARD_FREEZE_PATTERN GUARD_PAUSE_DIR; do
+    [[ ${(P)k} == $def[$k] ]] && src=default || src=config
+    printf '  %-21s %-12s %-8s %s\n' $k "${(P)k:-''}" $src "$LOADOPS_KEYS[$k]"
+  done
+}
+
+cmd_set() {
+  (( $# == 2 )) || loadops_die "usage: load-ops set KEY VALUE"
+  local key value=$2 also=() k
+  key=$(resolve_key $1) || exit 1
+  [[ $value != *$'\n'* ]] || loadops_die "value must be one line"
+  loadops_load_config 2>/dev/null
+  typeset -g $key=$value
+  # Keep the matching lower limit 10 points under a new upper limit when it would no longer fit.
+  if [[ $key == GUARD_PAUSE_AT && $value == <-> ]] && (( GUARD_CLEAR_BELOW >= value )); then
+    GUARD_CLEAR_BELOW=$(( value - 10 )); also+=GUARD_CLEAR_BELOW
+  fi
+  if [[ $key == GUARD_FREEZE_AT && $value == <-> ]] && (( GUARD_RESUME_BELOW >= value )); then
+    GUARD_RESUME_BELOW=$(( value - 10 )); also+=GUARD_RESUME_BELOW
+  fi
+  local err; err=$(loadops_check 2>&1) || loadops_die "$err"
+  write_key $key "$value"
+  for k in $also; do write_key $k "${(P)k}"; done
+  print "$key=$value${also:+ (and ${also[1]}=${(P)also[1]})}"
+}
+
+cmd_unset() {
+  (( $# == 1 )) || loadops_die "usage: load-ops unset KEY"
+  local key
+  key=$(resolve_key $1) || exit 1
+  [[ -f $LOADOPS_CONFIG ]] && write_key $key
+  print "$key back to its default"
+}
+
+cmd_reset() {
+  local k
+  [[ -f $LOADOPS_CONFIG ]] && for k in GUARD_PAUSE_AT GUARD_CLEAR_BELOW GUARD_FREEZE_AT GUARD_RESUME_BELOW GUARD_INTERVAL; do write_key $k; done
+  print "limits back to the defaults"
+}
+
+cmd_edit() {
+  if [[ ! -f $LOADOPS_CONFIG ]]; then
+    mkdir -p "${LOADOPS_CONFIG:h}"
+    cp "$LOADOPS_DIR/config.example.sh" "$LOADOPS_CONFIG"
+  fi
+  open -t "$LOADOPS_CONFIG"
+}
+
+case $1 in
+  status|specs|config|set|unset|reset|edit) cmd=$1; shift; cmd_$cmd "$@" ;;
+  ''|-h|--help|help) usage ;;
+  *) usage >&2; exit 2 ;;
+esac

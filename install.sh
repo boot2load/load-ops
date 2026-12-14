@@ -9,7 +9,7 @@ source "${0:A:h}/lib/common.sh"
 uid=$(id -u)
 plist=$HOME/Library/LaunchAgents/local.load-guard.plist
 mkdir -p "$LOADOPS_STATE" "${plist:h}"
-chmod +x "$LOADOPS_DIR"/load-guard/*.sh "$LOADOPS_DIR"/swiftbar/*.sh
+chmod +x "$LOADOPS_DIR"/bin/load-ops "$LOADOPS_DIR"/load-guard/*.sh "$LOADOPS_DIR"/swiftbar/*.sh
 
 rm -f "$plist"   # never write through an old symlink
 sed -e "s#__LOADOPS_DIR__#$LOADOPS_DIR#g" -e "s#__STATE_DIR__#$LOADOPS_STATE#g" \

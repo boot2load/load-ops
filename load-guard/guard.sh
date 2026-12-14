@@ -7,7 +7,8 @@
 #                                                 (SIGSTOP), resumed below GUARD_RESUME_BELOW %.
 #   <  GUARD_CLEAR_BELOW % both, 2 samples      cleared.
 #
-# Writes $LOADOPS_STATE/status (epoch, cpu, mem, state) every sample, and logs events to guard.log.
+# Settings are reread every sample, so changes from the config file, `load-ops set` or the
+# menu bar apply within seconds. Writes $LOADOPS_STATE/status every sample; logs events to guard.log.
 
 source "${0:A:h:h}/lib/common.sh"
 mkdir -p "$LOADOPS_STATE"
@@ -17,13 +18,33 @@ log() { print -r -- "$(date '+%-I:%M:%S %p %Z') $*" >> "$LOADOPS_STATE/guard.log
 mem_used() { print $(( 100 - $(memory_pressure | awk '/free percentage/ { gsub("%", "", $5); print $5 }') )); }
 cpu_used() { top -l 2 -s 1 -n 0 | awk '/CPU usage/ { v = $7 } END { gsub("%", "", v); printf "%d", 100 - v }'; }
 
-hi=0 lo=0 state=OK frozen=0
+typeset -A good
+settings=''
+reload() {
+  local k err
+  if err=$( { loadops_load_config } 2>&1 >/dev/null ) && loadops_load_config 2>/dev/null; then
+    for k in ${(k)LOADOPS_KEYS}; do good[$k]=${(P)k}; done
+  else
+    for k in ${(k)good}; do typeset -g $k=${good[$k]}; done
+    (( $#good )) || loadops_defaults
+    [[ $err != $last_err ]] && log "settings ignored, keeping previous values: ${err//$'\n'/; }"
+  fi
+  last_err=$err
+  local now="pause ${GUARD_PAUSE_AT}% / clear ${GUARD_CLEAR_BELOW}% / freeze ${GUARD_FREEZE_AT}% / resume ${GUARD_RESUME_BELOW}% / every ${GUARD_INTERVAL}s"
+  [[ $now != $settings ]] && log "settings: $now"
+  settings=$now
+}
+
+hi=0 lo=0 state=OK frozen=0 last_err=''
 print $$ > "$LOADOPS_STATE/pid"
-log "guard started (pid $$)"
+specs=("${(@f)$(loadops_specs)}")
+log "guard started (pid $$) on $specs[2], $specs[3], $specs[4], $specs[5] GB RAM"
 
 while true; do
+  reload
   mem=$(mem_used) cpu=$(cpu_used)
-  print "$(date +%s) cpu=$cpu mem=$mem state=$state" > "$LOADOPS_STATE/status"
+  print "ts=$(date +%s) cpu=$cpu mem=$mem state=$state pause=$GUARD_PAUSE_AT clear=$GUARD_CLEAR_BELOW freeze=$GUARD_FREEZE_AT resume=$GUARD_RESUME_BELOW" \
+    > "$LOADOPS_STATE/status.tmp" && mv -f "$LOADOPS_STATE/status.tmp" "$LOADOPS_STATE/status"
 
   if (( mem >= GUARD_PAUSE_AT || cpu >= GUARD_PAUSE_AT )); then
     (( hi++ )); lo=0
