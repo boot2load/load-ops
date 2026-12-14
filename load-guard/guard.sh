@@ -25,7 +25,7 @@ reload() {
   if err=$( { loadops_load_config } 2>&1 >/dev/null ) && loadops_load_config 2>/dev/null; then
     for k in ${(k)LOADOPS_KEYS}; do good[$k]=${(P)k}; done
   else
-    for k in ${(k)good}; do typeset -g $k=${good[$k]}; done
+    for k in ${(k)good}; do typeset -g "$k=${good[$k]}"; done
     (( $#good )) || loadops_defaults
     [[ $err != $last_err ]] && log "settings ignored, keeping previous values: ${err//$'\n'/; }"
   fi
@@ -35,7 +35,16 @@ reload() {
   settings=$now
 }
 
-hi=0 lo=0 state=OK frozen=0 last_err=''
+# On stop or restart: resume anything we froze and drop the pause flag, so nothing is left waiting.
+cleanup() {
+  (( frozen )) && pkill -CONT -f "$frozen_pattern" && log "resumed '$frozen_pattern' (guard stopping)"
+  rm -f "$LOADOPS_STATE/PAUSED"
+  log "guard stopped"
+}
+trap 'cleanup; exit 0' TERM INT HUP
+
+hi=0 lo=0 state=OK frozen=0 frozen_pattern='' last_err=''
+rm -f "$LOADOPS_STATE/PAUSED"   # a flag left by a guard that was killed outright
 print $$ > "$LOADOPS_STATE/pid"
 specs=("${(@f)$(loadops_specs)}")
 log "guard started (pid $$) on $specs[2], $specs[3], $specs[4], $specs[5] GB RAM"
@@ -61,17 +70,16 @@ while true; do
     print $(( ($(date +%s) + 30) * 1000 )) > "$GUARD_PAUSE_DIR/PAUSE_UNTIL"
   fi
 
-  if [[ -n $GUARD_FREEZE_PATTERN ]]; then
-    if (( frozen == 0 && mem >= GUARD_FREEZE_AT )) && pkill -STOP -f "$GUARD_FREEZE_PATTERN"; then
-      frozen=1; log "CRITICAL mem=$mem%: froze '$GUARD_FREEZE_PATTERN'"
-    elif (( frozen == 1 && mem < GUARD_RESUME_BELOW )); then
-      pkill -CONT -f "$GUARD_FREEZE_PATTERN"; frozen=0; log "resumed mem=$mem%"
-    fi
+  # Resume uses the pattern that was frozen, even if the setting has changed since.
+  if (( frozen == 0 && mem >= GUARD_FREEZE_AT )) && [[ -n $GUARD_FREEZE_PATTERN ]] && pkill -STOP -f "$GUARD_FREEZE_PATTERN"; then
+    frozen=1 frozen_pattern=$GUARD_FREEZE_PATTERN; log "CRITICAL mem=$mem%: froze '$frozen_pattern'"
+  elif (( frozen == 1 )) && (( mem < GUARD_RESUME_BELOW )) || [[ $frozen == 1 && $GUARD_FREEZE_PATTERN != $frozen_pattern ]]; then
+    pkill -CONT -f "$frozen_pattern"; frozen=0; log "resumed '$frozen_pattern' mem=$mem%"
   fi
 
   if [[ $state == PAUSED ]] && (( lo >= 2 && frozen == 0 )); then
     state=OK; rm -f "$LOADOPS_STATE/PAUSED"; log "cleared cpu=$cpu% mem=$mem%"
   fi
 
-  sleep $GUARD_INTERVAL
+  sleep $GUARD_INTERVAL & wait $!   # wait, so a stop signal is handled at once
 done

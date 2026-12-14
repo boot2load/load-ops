@@ -8,7 +8,7 @@ The guard keeps CPU and RAM under a ceiling (75% by default). When the machine g
 
 | Path | What it does |
 |---|---|
-| `load-guard/guard.sh` | Samples CPU and RAM every few seconds. At or above the limit for two samples it **pauses**: it creates a `PAUSED` flag that cooperating jobs check before starting. At or above 90% RAM it can **freeze** processes that match a pattern (SIGSTOP), and resumes them below 80%. It clears below 65%. It rereads its settings every sample. |
+| `load-guard/guard.sh` | Samples CPU and RAM every few seconds. At or above the limit for two samples it **pauses**: it creates a `PAUSED` flag that cooperating jobs check before starting. At or above 90% RAM it can **freeze** processes that match a pattern (SIGSTOP), and resumes them below 80%. It clears below 65%. It rereads its settings every sample. When it stops or restarts, it resumes anything it froze and removes the pause flag, so nothing is left waiting. |
 | `bin/load-ops` | Command line: status, machine specs, and the settings (see below). |
 | `load-guard/wait-for-capacity.sh` | Put it in front of a heavy command to wait for capacity first: `wait-for-capacity.sh npm test`. |
 | `launchd/local.load-guard.plist.template` | Runs the guard as a launchd agent: it starts at login and restarts if it stops. `install.sh` fills in the paths. |
