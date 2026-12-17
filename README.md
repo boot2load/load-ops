@@ -13,7 +13,7 @@ The guard keeps CPU and RAM under a ceiling (75% by default). When the machine g
 | `load-guard/wait-for-capacity.sh` | Put it in front of a heavy command to wait for capacity first: `wait-for-capacity.sh npm test`. |
 | `launchd/local.load-guard.plist.template` | Runs the guard as a launchd agent: it starts at login and restarts if it stops. `install.sh` fills in the paths. |
 | `swiftbar/loadguard.10s.sh` | Menu bar: CPU · RAM, green under the limit, amber when paused, red at the freeze level. Shows this Mac's model, chip, cores and RAM, the limits in GB and cores, recent guard events, and a **Settings** menu. |
-| `swiftbar/gh-runner.10s.sh` | Menu bar: a self-hosted GitHub Actions runner. 🟢 idle, 🟡 running a job, 🔴 last job failed or was cancelled, ⚪ offline. Finds the runner by itself and reads only its log; no network calls or tokens. |
+| `swiftbar/gh-runner.10s.sh` | Menu bar: the self-hosted GitHub Actions runners on this Mac, one dot each, with the time for a running or failed job, e.g. `🔨 🟡12m 🟢 🔴3h`. 🟢 idle, 🟡 running a job, 🔴 last job failed or was cancelled, ⚪ offline. Finds the runners by itself and reads only their logs; no network calls or tokens. |
 | `swiftbar/colima.30s.sh` | Menu bar: Colima status and resources, with start, stop and restart. |
 | `lib/common.sh` | Shared helpers and the built-in default limits. |
 
@@ -67,7 +67,7 @@ The limits are checked before they're saved: each must be 10–99%, the clear le
 | `GUARD_FREEZE_AT` / `GUARD_RESUME_BELOW` | 90 / 80 | Freeze and resume, % RAM |
 | `GUARD_INTERVAL` | 8 | Seconds between samples |
 | `GUARD_FREEZE_PATTERN` | empty (off) | `pkill -f` pattern of processes that may be frozen |
-| `RUNNER_SERVICE`, `RUNNER_REPO_URL` | detected | Override the runner the plugin shows |
+| `RUNNER_SERVICE`, `RUNNER_REPO_URL` | detected | Show only these runners (launchd labels, space- or comma-separated); override the repository link |
 
 ## Command line
 

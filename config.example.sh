@@ -20,6 +20,7 @@
 #GUARD_PAUSE_DIR=''
 
 # --- GitHub Actions runner menu bar plugin ---------------------------------
-# Detected automatically from the runner's launchd service; set these only to override.
+# Every runner's launchd service is detected automatically; set these only to override.
+# RUNNER_SERVICE takes one or more labels, separated by spaces or commas.
 #RUNNER_SERVICE='actions.runner.OWNER-REPO.RUNNER_NAME'
 #RUNNER_REPO_URL='https://github.com/OWNER/REPO'
